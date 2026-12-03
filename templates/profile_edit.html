@@ -1,0 +1,10 @@
+{% extends "app.html" %}{% block title %}Edit Profil{% endblock %}
+{% block content %}<h1>Edit Profil</h1><div class="card narrow"><form method="post" class="form">
+<label>Nama<input name="name" value="{{p.name}}" required></label><label>Email<input type="email" name="email" value="{{p.email}}" required></label>
+<div class="two"><label>Program Studi<select name="program">{% for x in PROGRAMS %}<option {{'selected' if p.program==x}}>{{x}}</option>{% endfor %}</select></label><label>Angkatan<input type="number" name="angkatan" value="{{p.angkatan}}"></label></div>
+<label>Bio (maks 300)<textarea name="bio" rows="3" maxlength="300">{{p.bio or ''}}</textarea></label>
+<div class="two"><label>Preferensi belajar<select name="study_style"><option value="">—</option>{% for x in STYLES %}<option {{'selected' if p.study_style==x}}>{{x}}</option>{% endfor %}</select></label>
+<label>Target belajar<select name="study_goal"><option value="">—</option>{% for x in GOALS %}<option {{'selected' if p.study_goal==x}}>{{x}}</option>{% endfor %}</select></label></div>
+<label class="chk"><input type="checkbox" name="looking" {{'checked' if p.looking}}> Looking for Partner (tampil di pencarian)</label>
+<label>Password baru (opsional)<input type="password" name="new_password" minlength="6"></label>
+<button class="btn">Simpan</button></form></div>{% endblock %}

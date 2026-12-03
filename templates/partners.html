@@ -1,0 +1,10 @@
+{% extends "app.html" %}{% from "_macros.html" import student_card with context %}{% block title %}Find Study Partners{% endblock %}
+{% block content %}<div class="head"><div><h1>Find Study Partners</h1><p class="muted">Diurutkan berdasarkan skor kecocokan dari data profil, minat, dan jadwal.</p></div></div>
+<form class="card filters"><select name="course_id"><option value="">Semua mata kuliah</option>{% for c in courses %}<option value="{{c.id}}" {{'selected' if a.get('course_id')==c.id|string}}>Sem {{c.semester|sem}} · {{c.name}}</option>{% endfor %}</select>
+<select name="semester"><option value="">Semua semester</option>{% for s in range(1,7) %}<option value="{{s}}" {{'selected' if a.get('semester')==s|string}}>Semester {{s|sem}}</option>{% endfor %}</select>
+<select name="program"><option value="">Semua prodi</option>{% for p in PROGRAMS %}<option {{'selected' if a.get('program')==p}}>{{p}}</option>{% endfor %}</select>
+<input type="number" name="angkatan" placeholder="Angkatan" value="{{a.get('angkatan','')}}">
+<label class="chk"><input type="checkbox" name="schedule" value="1" {{'checked' if a.get('schedule')}}> Jadwal cocok saja</label><button class="btn">Filter</button></form>
+{% if not has_int %}<div class="card"><b>Pilih mata kuliah dulu</b><p class="muted">Rekomendasi hanya muncul jika kamu punya minimal satu mata kuliah yang ingin dipelajari.</p><a class="btn" href="{{ url_for('courses.index') }}">Ke Katalog</a></div>
+{% else %}<div class="grid2">{% for p in partners %}{{ student_card(p) }}{% else %}<div class="card muted">Belum ada partner yang cocok dengan filter ini.</div>{% endfor %}</div>
+<div class="card row between"><span class="muted">Belum nemu yang cocok?</span><a class="btn ghost" href="{{ url_for('groups.new') }}">Buat Grup Sendiri</a></div>{% endif %}{% endblock %}

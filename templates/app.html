@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block shell %}
+{% set nav=[('dashboard.index','🏠','Dashboard','dashboard'),('partners.index','🤝','Find Study Partners','partners'),('courses.index','📚','Courses','courses'),('groups.index','👥','Study Groups','groups'),('schedule.index','🗓️','My Schedule','schedule'),('locations.index','📍','Study Locations','locations'),('profile.me','👤','My Profile','profile')] %}
+<div class="topbar"><button class="burger" id="burger">☰</button><b class="logo">Study<span>Sync</span></b>{% if unread %}<span class="badge">{{unread}}</span>{% endif %}</div>
+<aside class="sidebar" id="sidebar">
+ <a href="{{ url_for('dashboard.index') }}" class="logo big">📖 Study<span>Sync</span></a>
+ <nav>{% for ep,ic,lb,bp in nav %}<a href="{{ url_for(ep) }}" class="{{ 'active' if request.blueprint==bp }}"><i>{{ic}}</i>{{lb}}</a>{% endfor %}</nav>
+ <div class="me"><span class="avatar" style="background:{{ g.user.id|avatar_color }}">{{ g.user.name|initial }}</span>
+  <div><b>{{ g.user.name }}</b><small>{{ g.user.program }}</small></div>
+  <form method="post" action="{{ url_for('auth.logout') }}"><button class="icon-btn" title="Logout">⎋</button></form></div>
+</aside>
+<main class="main">{% block content %}{% endblock %}</main>
+{% endblock %}

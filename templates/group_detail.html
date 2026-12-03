@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% from "_macros.html" import avatar, session_item with context %}{% block title %}{{grp.name}}{% endblock %}
+{% block content %}<a href="{{ url_for('groups.index') }}" class="muted">← Semua grup</a>
+<div class="head"><div><h1>{{grp.name}} <span class="pill {{grp.status|lower}}">{{grp.status}}</span></h1><p class="muted">{{grp.course_name}} · dibuat oleh {{grp.owner_name}}</p></div>
+<div>{% if is_member and not is_owner %}<form method="post" action="{{ url_for('groups.leave',gid=grp.id) }}"><button class="btn danger" data-confirm="Keluar dari kelompok ini?">Leave Group</button></form>
+{% elif is_owner %}<span class="pill open">Kamu pemilik</span>
+{% elif my_req=='pending' %}<button class="btn ghost" disabled>Menunggu persetujuan</button>
+{% elif grp.status=='Full' %}<button class="btn ghost" disabled>Kelompok penuh</button>
+{% else %}<form method="post" action="{{ url_for('groups.join',gid=grp.id) }}"><button class="btn">Request to Join</button></form>{% if my_req=='rejected' %}<small class="muted">Permintaan sebelumnya ditolak.</small>{% endif %}{% endif %}</div></div>
+<div class="cols"><div>
+ <div class="card"><p>{{ grp.description or 'Tidak ada deskripsi.' }}</p><div class="meta"><span>🎯 {{grp.goal or '—'}}</span><span>🗓️ {{grp.schedule_text or 'Jadwal belum ditentukan'}}</span><span>📍 {{grp.loc_name or 'Lokasi belum ditentukan'}}</span><span>👥 {{grp.n}}/{{grp.max_members}}</span></div></div>
+ <h3>Anggota</h3><div class="card">{% for m in members %}<div class="row gap mem">{{ avatar(m.name,m.id) }}<div><a class="name" href="{{ url_for('profile.view',uid=m.id) }}">{{m.name}}</a>{% if m.id==grp.owner_id %} <span class="pill">Owner</span>{% endif %}<div class="muted sm">{{m.program}} · {{m.angkatan}}</div></div></div>{% endfor %}</div>
+ {% if reqs %}<h3>Permintaan Bergabung</h3><div class="card">{% for r in reqs %}<div class="row between mem"><div><a class="name" href="{{ url_for('profile.view',uid=r.uid) }}">{{r.name}}</a><div class="muted sm">{{r.program}} · {{r.angkatan}}</div></div>
+ <div class="row gap"><form method="post" action="{{ url_for('groups.handle',gid=grp.id,rid=r.id,action='accept') }}"><button class="btn sm">Terima</button></form><form method="post" action="{{ url_for('groups.handle',gid=grp.id,rid=r.id,action='reject') }}"><button class="btn ghost sm">Tolak</button></form></div></div>{% endfor %}</div>{% endif %}
+</div><div>
+{% if is_member %}<h3>Sesi Belajar Mendatang</h3><div class="card">{% for s in sessions %}<div class="row between">{{ session_item(s) }}{% if is_owner or s.created_by==g.user.id %}<form method="post" action="{{ url_for('groups.del_session',gid=grp.id,sid=s.id) }}"><button class="icon-btn" data-confirm="Hapus sesi ini?">🗑</button></form>{% endif %}</div>{% else %}<p class="muted">Belum ada sesi.</p>{% endfor %}</div>
+<h3>Rencanakan Sesi</h3><div class="card"><form method="post" action="{{ url_for('groups.add_session',gid=grp.id) }}" class="form">
+ <label>Tanggal<input type="date" name="date" min="{{today}}" required></label><div class="two"><label>Mulai<input type="time" name="start" required></label><label>Selesai<input type="time" name="end" required></label></div>
+ <label>Lokasi<select name="location_id" required>{% for l in locs %}<option value="{{l.id}}" {{'selected' if l.id==grp.location_id}}>{{l.name}}</option>{% endfor %}</select></label>
+ <label>Deskripsi singkat<input name="description" maxlength="200"></label><button class="btn">Buat Sesi</button></form>
+ <p class="muted sm">Ini alat koordinasi, bukan booking ruangan resmi.</p></div>
+{% else %}<div class="card muted">Sesi belajar hanya terlihat oleh anggota kelompok.</div>{% endif %}
+</div></div>{% endblock %}

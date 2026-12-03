@@ -1,0 +1,21 @@
+{% macro avatar(name,id,size='') %}<span class="avatar {{size}}" style="background:{{ id|avatar_color }}">{{ name|initial }}</span>{% endmacro %}
+{% macro student_card(p) %}
+<div class="card student">
+ <div class="row gap">{{ avatar(p.name,p.id,'lg') }}
+  <div class="grow"><a class="name" href="{{ url_for('profile.view',uid=p.id) }}">{{p.name}}</a><div class="muted sm">{{p.program}} · Angkatan {{p.angkatan}}</div></div>
+  {% if p.m %}<div class="score" style="--v:{{p.m.score}}"><b>{{p.m.score}}%</b><small>Match</small></div>{% endif %}</div>
+ <div class="chips">{% if p.m %}{% for c in p.m.shared %}<span class="chip">{{c.name}}</span>{% endfor %}{% endif %}</div>
+ {% if p.m %}<ul class="reasons">{% for r in p.m.reasons %}<li>{{r}}</li>{% endfor %}</ul>
+  {% if p.m.overlaps %}<div class="chips">{% for o in p.m.overlaps[:3] %}<span class="chip soft">🗓️ {{DAYS[o.day][:3]}} {{o.start}}–{{o.end}}</span>{% endfor %}</div>{% endif %}{% endif %}
+ <div class="muted sm">Preferensi: {{ p.style or '—' }}</div>
+ <div class="row gap"><a class="btn ghost sm" href="{{ url_for('profile.view',uid=p.id) }}">View Profile</a>
+ <form method="post" action="{{ url_for('partners.connect',uid=p.id) }}"><button class="btn sm">Connect</button></form></div>
+</div>{% endmacro %}
+{% macro group_card(x,mine=false) %}
+<div class="card"><div class="row between"><b>{{x.name}}</b><span class="pill {{x.status|lower}}">{{x.status}}</span></div>
+ <div class="muted sm">{{x.course_name}}</div>
+ <div class="meta"><span>👥 {{x.n}}/{{x.max_members}}</span><span>🎯 {{x.goal or '—'}}</span><span>🗓️ {{x.schedule_text or 'Jadwal belum ditentukan'}}</span><span>📍 {{x.loc_name or 'Lokasi belum ditentukan'}}</span></div>
+ <a class="btn ghost sm" href="{{ url_for('groups.detail',gid=x.id) }}">View Details</a>{% if mine %} <span class="pill open">Anggota</span>{% endif %}</div>{% endmacro %}
+{% macro session_item(s) %}
+<div class="sess"><div class="date"><b>{{ s.date[8:] }}</b><small>{{ s.date|datefmt|truncate(3,True,'') }}</small></div>
+ <div><b>{{s.group_name}}</b><div class="muted sm">{{s.course_name}} · {{s.start_time}}–{{s.end_time}}</div><div class="muted sm">📍 {{s.loc_name}}{% if s.description %} · {{s.description}}{% endif %}</div></div></div>{% endmacro %}

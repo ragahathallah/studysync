@@ -1,0 +1,9 @@
+{% extends "app.html" %}{% block title %}Courses{% endblock %}
+{% block content %}<div class="head"><div><h1>Katalog Mata Kuliah</h1><p class="muted">Struktur Program Reguler/Paralel Sistem Informasi (referensi awal). Tandai yang ingin kamu pelajari bersama.</p></div>
+<form class="search"><input name="q" value="{{q}}" placeholder="Cari mata kuliah…"><button class="btn">Cari</button></form></div>
+{% if not q %}<div class="tabs">{% for s in range(1,7) %}<a class="{{ 'active' if s==sem }}" href="?semester={{s}}">Semester {{ s|sem }}</a>{% endfor %}</div>{% else %}<p class="muted">Hasil pencarian "{{q}}": {{courses|length}} mata kuliah</p>{% endif %}
+<div class="grid3">{% for c in courses %}<div class="card"><div class="row between"><span class="pill">Sem {{ c.semester|sem }}</span><span class="muted sm">{{c.sks}} SKS</span></div>
+ <a class="name" href="{{ url_for('courses.detail',cid=c.id) }}">{{c.name}}</a>
+ <div class="muted sm">🤝 {{c.looking_n}} mahasiswa mencari partner{% if c.category=='pilihan' %} · Kategori pilihan{% endif %}</div>
+ <form method="post" action="{{ url_for('courses.toggle',cid=c.id) }}"><button class="btn sm {{ 'ghost' if c.mine }}">{{ '✓ Ingin Dipelajari (hapus)' if c.mine else '+ Ingin Dipelajari' }}</button></form></div>
+{% else %}<div class="card muted">Tidak ditemukan.</div>{% endfor %}</div>{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Login{% endblock %}
+{% block content %}<div class="authbox"><div class="card"><a class="logo big" href="/">📖 Study<span>Sync</span></a><h2>Login</h2>
+<form method="post" class="form"><label>Email<input type="email" name="email" required autofocus></label>
+<label>Password<input type="password" name="password" required></label><button class="btn block">Login</button></form>
+<p class="muted sm">Belum punya akun? <a href="{{ url_for('auth.register') }}">Register</a></p>
+<p class="muted sm">Demo: <code>alya@demo.local</code> / <code>password123</code></p></div></div>{% endblock %}

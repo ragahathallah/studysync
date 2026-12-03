@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% block title %}Lokasi{% endblock %}
+{% block content %}<h1>{{ 'Edit' if edit else 'Tambah' }} Lokasi</h1><div class="card narrow"><form method="post" class="form">
+<label>Nama<input name="name" value="{{l.get('name','')}}" required></label>
+<div class="two"><label>Gedung<input name="building" value="{{l.get('building','')}}"></label><label>Lantai<input name="floor" value="{{l.get('floor','')}}"></label></div>
+<label>Jenis tempat<input name="place_type" value="{{l.get('place_type','')}}"></label>
+<label>Deskripsi<textarea name="description" rows="3">{{l.get('description','')}}</textarea></label>
+<label>Fasilitas<input name="facilities" value="{{l.get('facilities','')}}"></label>
+<div class="two"><label>Kapasitas (kosongkan jika tidak tahu)<input name="capacity" value="{{l.get('capacity') or ''}}"></label><label>Info operasional<input name="operational_info" value="{{l.get('operational_info','')}}"></label></div>
+<div class="two"><label>Posisi X pada denah (3–97 %)<input name="map_x" value="{{l.get('map_x',50)}}"></label><label>Posisi Y (5–95 %)<input name="map_y" value="{{l.get('map_y',50)}}"></label></div>
+<label class="chk"><input type="checkbox" name="is_sample" {{'checked' if l.get('is_sample')}}> Tandai sebagai data contoh</label>
+<button class="btn">Simpan</button></form></div>{% endblock %}

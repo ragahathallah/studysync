@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Find Your Study Partner{% endblock %}
+{% block content %}
+<header class="lnav"><a class="logo big" href="/">📖 Study<span>Sync</span></a><div class="row gap"><a class="btn ghost" href="{{ url_for('auth.login') }}">Login</a><a class="btn" href="{{ url_for('auth.register') }}">Register</a></div></header>
+<section class="hero"><span class="pill open">Untuk mahasiswa Fasilkom UI</span>
+ <h1>Find Your Study Partner.<br><span class="grad">Meet. Learn Together.</span></h1>
+ <p>StudySync membantu mahasiswa Fasilkom UI menemukan teman belajar offline: siapa yang bisa diajak, kapan, dan di mana bertemu.</p>
+ <div class="row gap center"><a class="btn lg" href="{{ url_for('auth.register') }}">Mulai Sekarang</a><a class="btn ghost lg" href="{{ url_for('auth.login') }}">Login</a></div></section>
+<section class="wrap"><h2 class="ctr">3 Pertanyaan yang Dijawab StudySync</h2>
+ <div class="grid3"><div class="card ctr"><div class="big-i">🤝</div><b>Siapa?</b><p class="muted">Temukan mahasiswa lintas angkatan & prodi yang ingin belajar mata kuliah yang sama.</p></div>
+ <div class="card ctr"><div class="big-i">🗓️</div><b>Kapan?</b><p class="muted">Pencocokan jadwal kosong otomatis berdasarkan irisan hari dan jam.</p></div>
+ <div class="card ctr"><div class="big-i">📍</div><b>Di mana?</b><p class="muted">Pilih lokasi belajar di lingkungan Fasilkom dan rencanakan sesinya.</p></div></div>
+ <h2 class="ctr">Cara Kerja</h2>
+ <div class="grid4">{% for n,t in [(1,'Register & lengkapi profil'),(2,'Pilih mata kuliah & atur jadwal kosong'),(3,'Lihat rekomendasi partner dengan skor kecocokan'),(4,'Bentuk grup, pilih lokasi, jadwalkan sesi')] %}<div class="card"><div class="step">{{n}}</div><b>{{t}}</b></div>{% endfor %}</div>
+ <h2 class="ctr">Fitur Utama</h2>
+ <div class="grid3">{% for i,t,d in [('📚','Katalog Mata Kuliah','Telusuri per semester dan tandai mata kuliah yang ingin dipelajari bersama.'),('✨','Smart Matching','Skor kecocokan dari mata kuliah, jadwal, preferensi, dan target belajar.'),('👥','Study Groups','Buat grup, kirim & kelola permintaan bergabung.')] %}<div class="card"><div class="big-i">{{i}}</div><b>{{t}}</b><p class="muted">{{d}}</p></div>{% endfor %}</div></section>
+<footer class="foot">StudySync — proyek DDP 1. Bukan LMS, bukan sistem booking ruangan resmi.</footer>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "app.html" %}{% from "_macros.html" import avatar with context %}{% block title %}{{u.name}}{% endblock %}
+{% block content %}<div class="card prof"><div class="row gap">{{ avatar(u.name,u.id,'xl') }}<div class="grow"><h1>{{u.name}}</h1><div class="muted">{{u.program}} · Angkatan {{u.angkatan}}</div>
+<span class="pill {{ 'open' if u.looking else 'full' }}">{{ 'Looking for Partner' if u.looking else 'Not Looking' }}</span></div>
+{% if own %}<a class="btn" href="{{ url_for('profile.edit') }}">Edit Profil</a>{% elif m %}<div class="score" style="--v:{{m.score}}"><b>{{m.score}}%</b><small>Match</small></div>{% endif %}</div>
+<p>{{ u.bio or 'Belum ada bio.' }}</p><div class="meta"><span>📖 Preferensi: {{u.study_style or '—'}}</span><span>🎯 Target: {{u.study_goal or '—'}}</span>{% if own %}<span>✉️ {{u.email}}</span>{% endif %}</div></div>
+{% if m %}<div class="card"><b>Kenapa cocok?</b><ul class="reasons">{% for r in m.reasons %}<li>{{r}}</li>{% endfor %}</ul>
+<form method="post" action="{{ url_for('partners.connect',uid=u.id) }}"><button class="btn">Connect / Invite</button></form></div>{% endif %}
+<div class="cols"><div><h3>Mata Kuliah yang Ingin Dipelajari</h3><div class="card">{% for c in interests %}<span class="chip">{{c.name}}{% if own %}<form method="post" action="{{ url_for('courses.toggle',cid=c.id) }}" class="inl"><button class="x" title="Hapus">×</button></form>{% endif %}</span>{% else %}<p class="muted">Belum ada.</p>{% endfor %}</div></div>
+<div><h3>Jadwal Kosong</h3><div class="card">{% for s in slots %}<div class="sm">{{DAYS[s.day]}} · {{s.start}}–{{s.end}}</div>{% else %}<p class="muted">Belum ada.</p>{% endfor %}{% if own %}<a href="{{ url_for('schedule.index') }}">Atur jadwal →</a>{% endif %}</div></div></div>{% endblock %}

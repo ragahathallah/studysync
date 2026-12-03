@@ -1,0 +1,14 @@
+{% extends "app.html" %}{% from "_macros.html" import session_item with context %}{% block title %}My Schedule{% endblock %}
+{% block content %}<div class="head"><div><h1>My Schedule</h1><p class="muted">Jadwal kosong untuk belajar bersama (bukan jadwal kuliah). Klik blok untuk mengedit.</p></div></div>
+<div class="cols"><div>
+<div class="card cal"><div class="cal-head"><span></span>{% for d in DAYS %}<b>{{d[:3]}}</b>{% endfor %}</div>
+<div class="cal-body" style="height:{{grid_h}}px"><div class="hrs">{% for h in hours %}<span style="top:{{(h-6)*px}}px">{{'%02d'|format(h)}}:00</span>{% endfor %}</div>
+{% for d in range(7) %}<div class="col" style="--px:{{px}}px">{% for s in slots if s.day==d %}<a class="blk" style="top:{{s.top}}px;height:{{s.height}}px" href="?edit={{s.id}}">{{s.start}}–{{s.end}}</a>{% endfor %}</div>{% endfor %}</div></div>
+</div><div>
+<h3>{{ 'Edit Jadwal' if edit else 'Tambah Jadwal Kosong' }}</h3><div class="card"><form method="post" action="{{ url_for('schedule.update',sid=edit.id) if edit else url_for('schedule.index') }}" class="form">
+ <label>Hari<select name="day">{% for d in DAYS %}<option value="{{loop.index0}}" {{'selected' if edit and edit.day==loop.index0}}>{{d}}</option>{% endfor %}</select></label>
+ <div class="two"><label>Mulai<input type="time" name="start" min="06:00" max="22:00" step="1800" value="{{edit.start if edit else '13:00'}}" required></label><label>Selesai<input type="time" name="end" min="06:00" max="22:00" step="1800" value="{{edit.end if edit else '15:00'}}" required></label></div>
+ <button class="btn">{{ 'Simpan' if edit else 'Tambah' }}</button>{% if edit %} <a class="btn ghost" href="{{ url_for('schedule.index') }}">Batal</a>{% endif %}</form>
+ {% if edit %}<form method="post" action="{{ url_for('schedule.delete',sid=edit.id) }}"><button class="btn danger sm" data-confirm="Hapus jadwal ini?">Hapus slot</button></form>{% endif %}</div>
+<h3>Sesi Belajar Mendatang</h3><div class="card">{% for s in sessions %}{{ session_item(s) }}{% else %}<p class="muted">Belum ada sesi.</p>{% endfor %}</div>
+</div></div>{% endblock %}

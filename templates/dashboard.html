@@ -1,0 +1,16 @@
+{% extends "app.html" %}{% from "_macros.html" import student_card, group_card, session_item with context %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Halo, {{ g.user.name.split()[0] }}! 👋</h1><p class="muted">Siap belajar bareng hari ini?</p></div>
+<div class="quick">{% for ep,i,t in [('courses.index','📚','Pilih Mata Kuliah'),('schedule.index','🗓️','Atur Jadwal'),('partners.index','🤝','Cari Partner'),('groups.new','➕','Buat Grup'),('locations.index','📍','Lihat Lokasi')] %}<a class="card qa" href="{{ url_for(ep) }}"><span>{{i}}</span>{{t}}</a>{% endfor %}</div>
+<div class="cols"><div>
+ <div class="row between"><h3>Mata Kuliah yang Ingin Dipelajari</h3><span class="pill {{ 'open' if profile.looking else 'full' }}">{{ 'Looking for Partner' if profile.looking else 'Not Looking' }}</span></div>
+ <div class="card">{% for c in interests %}<span class="chip">{{c.name}}</span>{% else %}<p class="muted">Belum ada. <a href="{{ url_for('courses.index') }}">Pilih mata kuliah →</a></p>{% endfor %}</div>
+ <div class="row between"><h3>Recommended Study Partners</h3><a href="{{ url_for('partners.index') }}">Lihat semua</a></div>
+ <div class="grid2">{% for p in partners %}{{ student_card(p) }}{% else %}<div class="card muted">Belum ada rekomendasi. Pilih mata kuliah & atur jadwal kosong dulu.</div>{% endfor %}</div>
+ <div class="row between"><h3>Recommended Study Groups</h3><a href="{{ url_for('groups.index') }}">Lihat semua</a></div>
+ <div class="grid2">{% for x in groups %}{{ group_card(x) }}{% else %}<div class="card muted">Belum ada grup terbuka untuk mata kuliahmu. <a href="{{ url_for('groups.new') }}">Buat grup</a></div>{% endfor %}</div>
+</div><div>
+ <h3>Upcoming Study Sessions</h3><div class="card">{% for s in sessions %}{{ session_item(s) }}{% else %}<p class="muted">Belum ada sesi mendatang.</p>{% endfor %}</div>
+ <div class="row between"><h3>Notifikasi</h3>{% if unread %}<form method="post" action="{{ url_for('dashboard.read_notes') }}"><button class="link">Tandai dibaca</button></form>{% endif %}</div>
+ <div class="card">{% for n in notes %}<div class="note {{ '' if n.is_read else 'new' }}">{% if n.link %}<a href="{{n.link}}">{{n.message}}</a>{% else %}{{n.message}}{% endif %}</div>{% else %}<p class="muted">Tidak ada notifikasi.</p>{% endfor %}</div>
+</div></div>{% endblock %}

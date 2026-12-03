@@ -1,0 +1,8 @@
+{% extends "app.html" %}{% from "_macros.html" import avatar with context %}{% block title %}{{c.name}}{% endblock %}
+{% block content %}<a href="{{ url_for('courses.index',semester=c.semester) }}" class="muted">← Katalog</a>
+<div class="head"><div><h1>{{c.name}}</h1><p class="muted">Semester {{c.semester|sem}} · {{c.sks}} SKS</p></div>
+<div class="row gap"><form method="post" action="{{ url_for('courses.toggle',cid=c.id) }}"><button class="btn ghost">{{ '✓ Hapus dari minat' if c.mine else '+ Ingin Dipelajari' }}</button></form>
+<a class="btn" href="{{ url_for('partners.index',course_id=c.id) }}">Find Study Partners</a></div></div>
+<h3>Mahasiswa yang mencari teman belajar ({{students|length}})</h3>
+<div class="grid3">{% for s in students %}<div class="card row gap">{{ avatar(s.name,s.id,'lg') }}<div><a class="name" href="{{ url_for('profile.view',uid=s.id) }}">{{s.name}}</a><div class="muted sm">{{s.program}} · {{s.angkatan}}</div><div class="muted sm">{{s.style or ''}}</div></div></div>
+{% else %}<div class="card muted">Belum ada mahasiswa lain. Jadilah yang pertama!</div>{% endfor %}</div>{% endblock %}

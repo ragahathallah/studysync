@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Register{% endblock %}
+{% block content %}<div class="authbox"><div class="card"><a class="logo big" href="/">📖 Study<span>Sync</span></a><h2>Buat Akun</h2>
+<form method="post" class="form"><label>Nama<input name="name" value="{{f.get('name','')}}" required></label>
+<label>Email<input type="email" name="email" value="{{f.get('email','')}}" required></label>
+<label>Password (min. 6 karakter)<input type="password" name="password" required minlength="6"></label>
+<div class="two"><label>Program Studi<select name="program">{% for p in PROGRAMS %}<option {{'selected' if f.get('program')==p}}>{{p}}</option>{% endfor %}</select></label>
+<label>Angkatan<input type="number" name="angkatan" value="{{f.get('angkatan','2025')}}" min="2000" required></label></div>
+<button class="btn block">Register</button></form>
+<p class="muted sm">Sudah punya akun? <a href="{{ url_for('auth.login') }}">Login</a></p></div></div>{% endblock %}
