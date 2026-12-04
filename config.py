@@ -4,7 +4,7 @@ import os
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-ganti-di-produksi")
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
-PROGRAMS = ["Sistem Informasi", "Ilmu Komputer"]
+PROGRAMS = ["Sistem Informasi", "Ilmu Komputer", "Kecerdasan Artifisial"]
 STUDY_STYLES = ["Diskusi aktif", "Tenang & fokus", "Latihan soal", "Santai"]
 STUDY_GOALS = ["Memahami konsep", "Persiapan ujian", "Mengerjakan tugas", "Mengulang materi"]
 DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
