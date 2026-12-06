@@ -3,6 +3,7 @@ import sqlite3
 from datetime import date, timedelta
 from flask import g, current_app
 from werkzeug.security import generate_password_hash
+from curriculum_ai import AI_COURSES, SHARED_SEMESTERS
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -16,6 +17,11 @@ CREATE TABLE IF NOT EXISTS student_profiles(
 CREATE TABLE IF NOT EXISTS courses(
   id INTEGER PRIMARY KEY AUTOINCREMENT, semester INTEGER NOT NULL, name TEXT NOT NULL,
   sks INTEGER NOT NULL, category TEXT NOT NULL DEFAULT 'wajib', UNIQUE(semester, name));
+CREATE TABLE IF NOT EXISTS ai_curriculum(
+  course_id INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE,
+  semester INTEGER NOT NULL CHECK(semester BETWEEN 1 AND 8), sks INTEGER,
+  in_existing_catalog INTEGER NOT NULL CHECK(in_existing_catalog IN (0,1)),
+  position INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS study_interests(
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -69,6 +75,17 @@ COURSES = {
 }
 PILIHAN = {"Pilihan Bidang Minat", "Pilihan Bebas"}
 
+STUDY_LOCATIONS = (
+    ("Perpustakaan Fasilkom UI", "Gedung B", "1", "Perpustakaan",
+     "Ruang baca utama di perpustakaan Fasilkom UI, Kampus Depok.",
+     "Ruang baca dan koleksi buku", "Senin sampai Jumat, 08.00–17.00"),
+    ("Perpustakaan Fasilkom UI (Mezzanine)", "Gedung B", "Mezzanine", "Area baca",
+     "Area baca di mezzanine perpustakaan Fasilkom UI, Kampus Depok.",
+     "Ruang baca tambahan dan ruang tenang", "Senin sampai Jumat, 08.00–17.00"),
+    ("Meja Wibu", "Gedung Lama", "", "Area meja",
+     "Area meja di kompleks Gedung Lama Fasilkom UI, Kampus Depok.", "", ""),
+)
+
 def get_db():
     if "db" not in g:
         g.db = sqlite3.connect(current_app.config["DATABASE"])
@@ -81,10 +98,16 @@ def close_db(e=None):
     if db is not None:
         db.close()
 
+def course_options(db):
+    return db.execute("""SELECT c.id, c.name, c.semester, ai.in_existing_catalog = 0 AS ai_only
+                         FROM courses c LEFT JOIN ai_curriculum ai ON ai.course_id = c.id
+                         ORDER BY c.semester, c.id""").fetchall()
+
 def init_db(app):
     with app.app_context():
         db = get_db()
         db.executescript(SCHEMA)
+        db.execute("BEGIN IMMEDIATE")
         seed(db)
         db.commit()
 
@@ -94,17 +117,49 @@ def seed(db):
             for name, sks in items:
                 db.execute("INSERT INTO courses(semester,name,sks,category) VALUES(?,?,?,?)",
                            (sem, name, sks, "pilihan" if name in PILIHAN else "wajib"))
-    if db.execute("SELECT COUNT(*) FROM study_locations").fetchone()[0] == 0:
-        # PLACEHOLDER: bukan data asli Fasilkom. Admin mengganti lewat menu Study Locations.
-        note = "DATA CONTOH. Ganti dengan lokasi sebenarnya lewat tombol Edit (admin)."
-        for n, t, x, y in [("[CONTOH] Lokasi Belajar 1", "Ruang diskusi (contoh)", 25, 30),
-                           ("[CONTOH] Lokasi Belajar 2", "Area baca (contoh)", 65, 35),
-                           ("[CONTOH] Lokasi Belajar 3", "Area terbuka (contoh)", 45, 70)]:
-            db.execute("""INSERT INTO study_locations(name,building,floor,description,place_type,facilities,
-                          operational_info,map_x,map_y,is_sample) VALUES(?,?,?,?,?,?,?,?,?,1)""",
-                       (n, "(belum diisi)", "-", note, t, "-", "Belum ada informasi", x, y))
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version == 0:
+        migrate_study_locations(db)
     if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_demo(db)
+    if version < 2:
+        seed_ai_curriculum(db)
+        db.execute("PRAGMA user_version = 2")
+
+def seed_ai_curriculum(db):
+    for semester, courses in AI_COURSES.items():
+        for position, (name, sks) in enumerate(courses):
+            existing_semester = SHARED_SEMESTERS.get(name, semester)
+            existing = db.execute("SELECT id FROM courses WHERE semester=? AND name=?",
+                                  (existing_semester, name)).fetchone()
+            if existing is None and existing_semester != semester:
+                existing = db.execute("SELECT id FROM courses WHERE semester=? AND name=?",
+                                      (semester, name)).fetchone()
+            if existing is None:
+                # The legacy table requires an integer. The AI curriculum stores unknown SKS as NULL.
+                course_id = db.execute("INSERT INTO courses(semester,name,sks) VALUES(?,?,?)",
+                                       (semester, name, sks or 0)).lastrowid
+            else:
+                course_id = existing[0]
+            db.execute("""INSERT INTO ai_curriculum(course_id,semester,sks,in_existing_catalog,position)
+                          VALUES(?,?,?,?,?)""", (course_id, semester, sks, int(existing is not None), position))
+
+def migrate_study_locations(db):
+    for location in STUDY_LOCATIONS:
+        db.execute("""INSERT INTO study_locations(name, building, floor, place_type, description,
+                      facilities, operational_info, map_x, map_y)
+                      SELECT ?, ?, ?, ?, ?, ?, ?, NULL, NULL
+                      WHERE NOT EXISTS (
+                        SELECT 1 FROM study_locations WHERE is_sample = 0
+                          AND TRIM(name) = ? COLLATE NOCASE AND TRIM(building) = ? COLLATE NOCASE
+                          AND TRIM(floor) = ? COLLATE NOCASE)""", location + location[:3])
+    # Keep demo locations that groups or sessions still reference.
+    db.execute("""DELETE FROM study_locations WHERE is_sample = 1
+                  AND name IN ('[CONTOH] Lokasi Belajar 1', '[CONTOH] Lokasi Belajar 2', '[CONTOH] Lokasi Belajar 3')
+                  AND building = '(belum diisi)' AND floor = '-'
+                  AND description = 'DATA CONTOH. Ganti dengan lokasi sebenarnya lewat tombol Edit (admin).'
+                  AND NOT EXISTS (SELECT 1 FROM study_groups WHERE location_id = study_locations.id)
+                  AND NOT EXISTS (SELECT 1 FROM study_sessions WHERE location_id = study_locations.id)""")
 
 def seed_demo(db):
     """Akun demo (password: password123). Semua data bersifat contoh."""
@@ -130,7 +185,8 @@ def seed_demo(db):
                    (uid, prodi, ang, "(Data contoh) Mahasiswa demo StudySync.", st, goal, look))
         for c in minat: db.execute("INSERT INTO study_interests(user_id,course_id) VALUES(?,?)", (uid, c))
         for d, s, en in jadwal: db.execute("INSERT INTO availability(user_id,day,start_time,end_time) VALUES(?,?,?,?)", (uid, d, s, en))
-    loc = db.execute("SELECT id FROM study_locations ORDER BY id").fetchone()[0]
+    first_location = db.execute("SELECT id FROM study_locations ORDER BY id").fetchone()
+    loc = first_location[0] if first_location else None
     def grp(name, course, goal, mx, owner, members, sched):
         gid = db.execute("""INSERT INTO study_groups(name,course_id,description,goal,max_members,owner_id,schedule_text,location_id)
                             VALUES(?,?,?,?,?,?,?,?)""", (name, course, "(Data contoh) Grup belajar demo.", goal, mx, owner, sched, loc)).lastrowid
@@ -140,5 +196,6 @@ def seed_demo(db):
     grp("DDP 1 Latihan Soal", D1, "Mengerjakan tugas", 4, ids[4], [ids[4]], "Jumat 09:00-11:00")
     grp("SDA Grind", SDA, "Memahami konsep", 2, ids[6], [ids[6], ids[7]], "Kamis 14:00-16:00")
     nxt = (date.today() + timedelta(days=3)).isoformat()
-    db.execute("INSERT INTO study_sessions(group_id,date,start_time,end_time,location_id,description,created_by) VALUES(?,?,?,?,?,?,?)",
-               (g1, nxt, "14:00", "16:00", loc, "(Data contoh) Latihan soal limit & turunan.", ids[1]))
+    if loc is not None:
+        db.execute("INSERT INTO study_sessions(group_id,date,start_time,end_time,location_id,description,created_by) VALUES(?,?,?,?,?,?,?)",
+                   (g1, nxt, "14:00", "16:00", loc, "(Data contoh) Latihan soal limit & turunan.", ids[1]))

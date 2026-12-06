@@ -1,9 +1,10 @@
 {% extends "app.html" %}{% block title %}Courses{% endblock %}
-{% block content %}<div class="head"><div><h1>Katalog Mata Kuliah</h1><p class="muted">Struktur Program Reguler/Paralel Sistem Informasi (referensi awal). Tandai yang ingin kamu pelajari bersama.</p></div>
-<form class="search"><input name="q" value="{{q}}" placeholder="Cari mata kuliah…"><button class="btn">Cari</button></form></div>
-{% if not q %}<div class="tabs">{% for s in range(1,7) %}<a class="{{ 'active' if s==sem }}" href="?semester={{s}}">Semester {{ s|sem }}</a>{% endfor %}</div>{% else %}<p class="muted">Hasil pencarian "{{q}}": {{courses|length}} mata kuliah</p>{% endif %}
-<div class="grid3">{% for c in courses %}<div class="card"><div class="row between"><span class="pill">Sem {{ c.semester|sem }}</span><span class="muted sm">{{c.sks}} SKS</span></div>
- <a class="name" href="{{ url_for('courses.detail',cid=c.id) }}">{{c.name}}</a>
+{% block content %}<div class="head"><div><h1>Katalog Mata Kuliah</h1><p class="muted">{% if is_ai %}Kurikulum Sarjana Kecerdasan Artifisial.{% else %}Struktur Program Reguler/Paralel Sistem Informasi (referensi awal).{% endif %} Tandai yang ingin kamu pelajari bersama.</p></div>
+<form class="search">{% if is_ai %}<input type="hidden" name="catalog" value="ai">{% endif %}<input name="q" value="{{q}}" placeholder="Cari mata kuliah…"><button class="btn">Cari</button></form></div>
+<div class="tabs"><a class="{{ 'active' if not is_ai }}" href="{{ url_for('courses.index') }}">Sistem Informasi</a><a class="{{ 'active' if is_ai }}" href="{{ url_for('courses.index',catalog='ai') }}">Kecerdasan Artifisial</a></div>
+{% if not q %}<div class="tabs">{% for s in range(1,9 if is_ai else 7) %}<a class="{{ 'active' if s==sem }}" href="{{ url_for('courses.index',catalog='ai' if is_ai else None,semester=s) }}">Semester {{ s if is_ai else s|sem }}</a>{% endfor %}</div>{% else %}<p class="muted">Hasil pencarian "{{q}}": {{courses|length}} mata kuliah</p>{% endif %}
+<div class="grid3">{% for c in courses %}{% set sks = c.ai_sks if is_ai else c.sks %}<div class="card"><div class="row between"><span class="pill">Sem {{ c.ai_semester if is_ai else c.semester|sem }}</span><span class="muted sm">{{ sks ~ ' SKS' if sks is not none else 'SKS belum tersedia' }}</span></div>
+ <a class="name" href="{{ url_for('courses.detail',cid=c.id,catalog='ai' if is_ai else None) }}">{{c.name}}</a>
  <div class="muted sm">🤝 {{c.looking_n}} mahasiswa mencari partner{% if c.category=='pilihan' %} · Kategori pilihan{% endif %}</div>
  <form method="post" action="{{ url_for('courses.toggle',cid=c.id) }}"><button class="btn sm {{ 'ghost' if c.mine }}">{{ '✓ Ingin Dipelajari (hapus)' if c.mine else '+ Ingin Dipelajari' }}</button></form></div>
 {% else %}<div class="card muted">Tidak ditemukan.</div>{% endfor %}</div>{% endblock %}

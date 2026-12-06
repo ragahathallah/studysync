@@ -1,3 +1,4 @@
+from math import isfinite
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from database import get_db
 from helpers import login_required, admin_required
@@ -11,14 +12,14 @@ def index():
 
 def _form():
     f = request.form
-    def num(k, lo, hi, d):
-        try: return min(max(float(f.get(k)), lo), hi)
-        except (TypeError, ValueError): return d
+    def coordinate(key, lower, upper):
+        value = f.get(key, type=float)
+        return min(max(value, lower), upper) if value is not None and isfinite(value) else None
     cap = f.get("capacity", "").strip()
     return (f.get("name", "").strip(), f.get("building", "").strip(), f.get("floor", "").strip(),
             f.get("description", "").strip(), f.get("place_type", "").strip(), f.get("facilities", "").strip(),
             int(cap) if cap.isdigit() else None, f.get("operational_info", "").strip(),
-            num("map_x", 3, 97, 50), num("map_y", 5, 95, 50), 1 if f.get("is_sample") else 0)
+            coordinate("map_x", 3, 97), coordinate("map_y", 5, 95), 1 if f.get("is_sample") else 0)
 
 @bp.route("/locations/new", methods=["GET", "POST"])
 @admin_required
