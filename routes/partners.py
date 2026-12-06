@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, g, abort
-from database import get_db
+from database import course_options, get_db
 from helpers import login_required, notify
 from models.matching import find_partners
 
@@ -12,7 +12,7 @@ def index():
     res = find_partners(db, g.user["id"], course_id=a.get("course_id", type=int), semester=a.get("semester", type=int),
                         program=a.get("program") or None, angkatan=a.get("angkatan", type=int),
                         only_schedule=bool(a.get("schedule")))
-    courses = db.execute("SELECT id,name,semester FROM courses ORDER BY semester,id").fetchall()
+    courses = course_options(db)
     has_int = db.execute("SELECT 1 FROM study_interests WHERE user_id=?", (g.user["id"],)).fetchone()
     return render_template("partners.html", partners=res, courses=courses, a=a, has_int=bool(has_int))
 

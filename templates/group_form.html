@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% block title %}Create Group{% endblock %}
 {% block content %}<h1>Buat Kelompok Belajar</h1><div class="card narrow"><form method="post" class="form">
 <label>Nama kelompok<input name="name" value="{{f.get('name','')}}" required></label>
-<label>Mata kuliah<select name="course_id" required><option value="">— pilih —</option>{% for c in courses %}<option value="{{c.id}}" {{'selected' if f.get('course_id')==c.id|string}}>Sem {{c.semester|sem}} · {{c.name}}</option>{% endfor %}</select></label>
+<label>Mata kuliah<select name="course_id" required><option value="">— pilih —</option>{% for c in courses %}<option value="{{c.id}}" {{'selected' if f.get('course_id')==c.id|string}}>Sem {{ c.semester if c.ai_only else c.semester|sem }} · {{c.name}}</option>{% endfor %}</select></label>
 <label>Deskripsi<textarea name="description" rows="3">{{f.get('description','')}}</textarea></label>
 <div class="two"><label>Target belajar<select name="goal">{% for x in GOALS %}<option {{'selected' if f.get('goal')==x}}>{{x}}</option>{% endfor %}</select></label>
 <label>Maks. anggota (2–20)<input type="number" name="max_members" min="2" max="20" value="{{f.get('max_members','5')}}"></label></div>

@@ -30,9 +30,9 @@ templates/ static/{css,js} instance/studysync.db
 ```
 
 ## Database
-`users, student_profiles, courses, study_interests, availability, study_locations, study_groups, group_members,
+`users, student_profiles, courses, ai_curriculum, study_interests, availability, study_locations, study_groups, group_members,
 join_requests, study_sessions, notifications`. Minat belajar (`study_interests`) sengaja dipisah dari mata kuliah yang diambil
-(tabel `student_courses` tidak dibuat karena tidak dipakai fitur apa pun). Semester "6" di DB = grup semester 6–8.
+(tabel `student_courses` tidak dibuat karena tidak dipakai fitur apa pun). Katalog Sistem Informasi mengelompokkan semester 6 sampai 8. Katalog Kecerdasan Artifisial menampilkan delapan semester secara terpisah dan memakai ID mata kuliah yang sama untuk entri yang dipakai bersama.
 
 ## Algoritma Matching (`models/matching.py`)
 `Score = Course*0.40 + Schedule*0.30 + Preference*0.20 + Goal*0.10`
@@ -42,6 +42,6 @@ join_requests, study_sessions, notifications`. Minat belajar (`study_interests`)
 Hasil diurutkan skor tertinggi; alasan kecocokan dibuat dari data nyata. Bobot ada di `config.py`.
 
 ## Catatan & batasan
-- Data lokasi **adalah placeholder** bertanda "Data contoh"; admin mengganti lewat UI. Denah bersifat ilustratif, bukan resmi.
+- Direktori berisi lokasi belajar Fasilkom UI. Lokasi demo yang masih dipakai grup atau sesi tampil dengan label "Data contoh". Denah ilustratif hanya menampilkan lokasi yang memiliki koordinat.
 - Tidak ada ketersediaan ruangan real-time maupun booking ruangan.
 - Avatar berupa inisial (tanpa upload foto). Katalog mata kuliah diedit lewat database. Belum ada proteksi CSRF (cukup untuk simulasi lokal).

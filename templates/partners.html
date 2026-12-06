@@ -1,6 +1,6 @@
 {% extends "app.html" %}{% from "_macros.html" import student_card with context %}{% block title %}Find Study Partners{% endblock %}
 {% block content %}<div class="head"><div><h1>Find Study Partners</h1><p class="muted">Diurutkan berdasarkan skor kecocokan dari data profil, minat, dan jadwal.</p></div></div>
-<form class="card filters"><select name="course_id"><option value="">Semua mata kuliah</option>{% for c in courses %}<option value="{{c.id}}" {{'selected' if a.get('course_id')==c.id|string}}>Sem {{c.semester|sem}} · {{c.name}}</option>{% endfor %}</select>
+<form class="card filters"><select name="course_id"><option value="">Semua mata kuliah</option>{% for c in courses %}<option value="{{c.id}}" {{'selected' if a.get('course_id')==c.id|string}}>Sem {{ c.semester if c.ai_only else c.semester|sem }} · {{c.name}}</option>{% endfor %}</select>
 <select name="semester"><option value="">Semua semester</option>{% for s in range(1,7) %}<option value="{{s}}" {{'selected' if a.get('semester')==s|string}}>Semester {{s|sem}}</option>{% endfor %}</select>
 <select name="program"><option value="">Semua prodi</option>{% for p in PROGRAMS %}<option {{'selected' if a.get('program')==p}}>{{p}}</option>{% endfor %}</select>
 <input type="number" name="angkatan" placeholder="Angkatan" value="{{a.get('angkatan','')}}">

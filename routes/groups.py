@@ -1,6 +1,6 @@
 from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash, g, abort
-from database import get_db
+from database import course_options, get_db
 from config import STUDY_GOALS
 from helpers import login_required, notify, valid_time
 from models.group import get_group, list_groups, upcoming_sessions
@@ -25,7 +25,7 @@ def index():
 @login_required
 def new():
     db = get_db()
-    courses = db.execute("SELECT id,name,semester FROM courses ORDER BY semester,id").fetchall()
+    courses = course_options(db)
     locs = db.execute("SELECT id,name FROM study_locations ORDER BY id").fetchall()
     if request.method == "POST":
         f = request.form

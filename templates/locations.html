@@ -6,7 +6,8 @@
 <div class="muted sm">{{l.place_type or '—'}}</div><p class="sm">{{l.description or ''}}</p>
 <div class="meta"><span>🏢 {{l.building or '—'}} · Lantai {{l.floor or '—'}}</span><span>🛠 {{l.facilities or '—'}}</span><span>👥 Kapasitas: {{l.capacity if l.capacity else 'belum ada info'}}</span><span>🕒 {{l.operational_info or 'belum ada info'}}</span></div>
 {% if g.user.is_admin %}<div class="row gap"><a class="btn ghost sm" href="{{ url_for('locations.edit',lid=l.id) }}">Edit</a><form method="post" action="{{ url_for('locations.delete',lid=l.id) }}"><button class="btn danger sm" data-confirm="Hapus lokasi?">Hapus</button></form></div>{% endif %}</div>{% endfor %}</div>
+{% set mapped = locs | rejectattr('map_x', 'none') | rejectattr('map_y', 'none') | list %}
 <div id="v-map" class="hide"><div class="map"><span class="map-note">Denah ilustratif — BUKAN denah resmi Fasilkom UI</span>
-{% for l in locs %}<button class="pin" style="left:{{l.map_x}}%;top:{{l.map_y}}%" data-info="{{l.name}} — {{l.building or '-'}}, lantai {{l.floor or '-'}}. {{l.place_type or ''}}. {{l.description or ''}}">{{loop.index}}</button>{% endfor %}</div>
-<div class="card" id="pinfo">Klik penanda pada denah untuk melihat info lokasi.</div>
-<div class="card">{% for l in locs %}<div class="sm">{{loop.index}}. {{l.name}}</div>{% endfor %}</div></div>{% endblock %}
+{% for l in mapped %}<button class="pin" style="left:{{l.map_x}}%;top:{{l.map_y}}%" data-info="{{l.name}} — {{l.building or '-'}}, lantai {{l.floor or '-'}}. {{l.place_type or ''}}. {{l.description or ''}}">{{loop.index}}</button>{% endfor %}</div>
+<div class="card" id="pinfo">{{ 'Klik penanda pada denah untuk melihat info lokasi.' if mapped else 'Posisi lokasi pada denah belum tersedia. Lihat detail gedung dan lantai di Cards.' }}</div>
+{% if mapped %}<div class="card">{% for l in mapped %}<div class="sm">{{loop.index}}. {{l.name}}</div>{% endfor %}</div>{% endif %}</div>{% endblock %}
