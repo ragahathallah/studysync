@@ -1,6 +1,6 @@
 {% extends "app.html" %}{% from "_macros.html" import avatar with context %}{% block title %}{{c.name}}{% endblock %}
-{% block content %}{% set semester = c.ai_semester if is_ai else c.semester %}{% set sks = c.ai_sks if is_ai else c.sks %}<a href="{{ url_for('courses.index',catalog='ai' if is_ai else None,semester=semester) }}" class="muted">← Katalog</a>
-<div class="head"><div><h1>{{c.name}}</h1><p class="muted">Semester {{ semester if is_ai else semester|sem }} · {{ sks ~ ' SKS' if sks is not none else 'SKS belum tersedia' }}</p></div>
+{% block content %}{% set semester = c.ai_semester if is_ai else (c.ik_semester if is_ik else c.semester) %}{% set sks = c.ai_sks if is_ai else (c.ik_sks if is_ik else c.sks) %}<a href="{{ url_for('courses.index',catalog=catalog if catalog != 'si' else None,semester=semester) }}" class="muted">← Katalog</a>
+<div class="head"><div><h1>{{c.name}}</h1><p class="muted">Semester {{ semester if catalog != 'si' else semester|sem }} · {{ sks ~ ' SKS' if sks is not none else 'SKS belum tersedia' }}</p></div>
 <div class="row gap"><form method="post" action="{{ url_for('courses.toggle',cid=c.id) }}"><button class="btn ghost">{{ '✓ Hapus dari minat' if c.mine else '+ Ingin Dipelajari' }}</button></form>
 <a class="btn" href="{{ url_for('partners.index',course_id=c.id) }}">Find Study Partners</a></div></div>
 <h3>Mahasiswa yang mencari teman belajar ({{students|length}})</h3>

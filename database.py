@@ -3,7 +3,8 @@ import sqlite3
 from datetime import date, timedelta
 from flask import g, current_app
 from werkzeug.security import generate_password_hash
-from curriculum_ai import AI_COURSES, SHARED_SEMESTERS
+from curriculum_ai import AI_COURSES, SHARED_SEMESTERS as AI_SHARED_SEMESTERS
+from curriculum_ik import IK_COURSES, SHARED_SEMESTERS as IK_SHARED_SEMESTERS
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -18,6 +19,11 @@ CREATE TABLE IF NOT EXISTS courses(
   id INTEGER PRIMARY KEY AUTOINCREMENT, semester INTEGER NOT NULL, name TEXT NOT NULL,
   sks INTEGER NOT NULL, category TEXT NOT NULL DEFAULT 'wajib', UNIQUE(semester, name));
 CREATE TABLE IF NOT EXISTS ai_curriculum(
+  course_id INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE,
+  semester INTEGER NOT NULL CHECK(semester BETWEEN 1 AND 8), sks INTEGER,
+  in_existing_catalog INTEGER NOT NULL CHECK(in_existing_catalog IN (0,1)),
+  position INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ik_curriculum(
   course_id INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE,
   semester INTEGER NOT NULL CHECK(semester BETWEEN 1 AND 8), sks INTEGER,
   in_existing_catalog INTEGER NOT NULL CHECK(in_existing_catalog IN (0,1)),
@@ -99,8 +105,10 @@ def close_db(e=None):
         db.close()
 
 def course_options(db):
-    return db.execute("""SELECT c.id, c.name, c.semester, ai.in_existing_catalog = 0 AS ai_only
+    return db.execute("""SELECT c.id, c.name, c.semester,
+                         (COALESCE(ai.in_existing_catalog, 1) = 0 OR COALESCE(ik.in_existing_catalog, 1) = 0) AS ai_only
                          FROM courses c LEFT JOIN ai_curriculum ai ON ai.course_id = c.id
+                         LEFT JOIN ik_curriculum ik ON ik.course_id = c.id
                          ORDER BY c.semester, c.id""").fetchall()
 
 def init_db(app):
@@ -124,12 +132,15 @@ def seed(db):
         seed_demo(db)
     if version < 2:
         seed_ai_curriculum(db)
-        db.execute("PRAGMA user_version = 2")
+    if version < 3:
+        seed_ik_curriculum(db)
+    if version < 3:
+        db.execute("PRAGMA user_version = 3")
 
 def seed_ai_curriculum(db):
     for semester, courses in AI_COURSES.items():
         for position, (name, sks) in enumerate(courses):
-            existing_semester = SHARED_SEMESTERS.get(name, semester)
+            existing_semester = AI_SHARED_SEMESTERS.get(name, semester)
             existing = db.execute("SELECT id FROM courses WHERE semester=? AND name=?",
                                   (existing_semester, name)).fetchone()
             if existing is None and existing_semester != semester:
@@ -142,6 +153,23 @@ def seed_ai_curriculum(db):
             else:
                 course_id = existing[0]
             db.execute("""INSERT INTO ai_curriculum(course_id,semester,sks,in_existing_catalog,position)
+                          VALUES(?,?,?,?,?)""", (course_id, semester, sks, int(existing is not None), position))
+
+def seed_ik_curriculum(db):
+    for semester, courses in IK_COURSES.items():
+        for position, (name, sks) in enumerate(courses):
+            existing_semester = IK_SHARED_SEMESTERS.get(name, semester)
+            existing = db.execute("SELECT id FROM courses WHERE semester=? AND name=?",
+                                  (existing_semester, name)).fetchone()
+            if existing is None and existing_semester != semester:
+                existing = db.execute("SELECT id FROM courses WHERE semester=? AND name=?",
+                                      (semester, name)).fetchone()
+            if existing is None:
+                course_id = db.execute("INSERT INTO courses(semester,name,sks) VALUES(?,?,?)",
+                                       (semester, name, sks or 0)).lastrowid
+            else:
+                course_id = existing[0]
+            db.execute("""INSERT OR REPLACE INTO ik_curriculum(course_id,semester,sks,in_existing_catalog,position)
                           VALUES(?,?,?,?,?)""", (course_id, semester, sks, int(existing is not None), position))
 
 def migrate_study_locations(db):

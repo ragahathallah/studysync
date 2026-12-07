@@ -30,9 +30,9 @@ templates/ static/{css,js} instance/studysync.db
 ```
 
 ## Database
-`users, student_profiles, courses, ai_curriculum, study_interests, availability, study_locations, study_groups, group_members,
+`users, student_profiles, courses, ai_curriculum, ik_curriculum, study_interests, availability, study_locations, study_groups, group_members,
 join_requests, study_sessions, notifications`. Minat belajar (`study_interests`) sengaja dipisah dari mata kuliah yang diambil
-(tabel `student_courses` tidak dibuat karena tidak dipakai fitur apa pun). Katalog Sistem Informasi mengelompokkan semester 6 sampai 8. Katalog Kecerdasan Artifisial menampilkan delapan semester secara terpisah dan memakai ID mata kuliah yang sama untuk entri yang dipakai bersama.
+(tabel `student_courses` tidak dibuat karena tidak dipakai fitur apa pun). Katalog Sistem Informasi mengelompokkan semester 6 sampai 8. Katalog Kecerdasan Artifisial dan Ilmu Komputer menampilkan delapan semester secara terpisah; keduanya memakai ID mata kuliah yang sama dengan katalog lain untuk entri yang dipakai bersama.
 
 ## Algoritma Matching (`models/matching.py`)
 `Score = Course*0.40 + Schedule*0.30 + Preference*0.20 + Goal*0.10`
