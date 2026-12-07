@@ -86,6 +86,25 @@ STUDY_LOCATIONS = (
      "Area meja di kompleks Gedung Lama Fasilkom UI, Kampus Depok.", "", ""),
 )
 
+# Bio akun demo (unik per akun). Kunci = email.
+OLD_DEFAULT_BIO = "(Data contoh) Mahasiswa demo StudySync."
+DEMO_BIOS = {
+ "admin@studysync.local": "Pengelola StudySync, jadi sering ngurusin data lokasi belajar. Kalau lagi senggang biasanya ikut latihan Kalkulus sambil ngoding kecil-kecilan.",
+ "alya@demo.local": "Maba SI yang masih adaptasi sama ritme kuliah. Paling nyaman belajar kalau bisa saling jelasin ke teman, apalagi pas mau UTS.",
+ "bima@demo.local": "Suka ngerjain latihan soal sampai ketemu polanya, terutama Kalkulus sama Diskret. Kalau ada yang mau tukar soal, kabarin aja.",
+ "citra@demo.local": "Lebih produktif di tempat yang tenang, headset on, ngoding sampai tugas kelar. Lagi suka banget sama SDA walau sering bikin pusing.",
+ "dimas@demo.local": "Senang ngulik kenapa sebuah kode bisa jalan, bukan cuma hafal caranya. Boleh banget diajak diskusi DDP atau SDA sambil ngopi.",
+ "eka@demo.local": "Belajarnya santai aja, yang penting materinya keulang pelan-pelan. Masih suka bingung sama Aljabar Linier, jadi cari teman yang sabar.",
+ "farhan@demo.local": "Udah beberapa kali kena asam garam SDA, jadi bisa bagi tips yang pernah kepake. Lagi nyiapin diri buat Basis Data juga.",
+ "gita@demo.local": "Lagi fokus beresin tugas Basis Data sendiri dulu, jadi belum cari partner. Nanti kalau udah longgar aku kabarin lewat sini ya.",
+}
+
+def refresh_demo_bios(db):
+    """Ganti bio default lama pada akun demo. Bio yang sudah diedit user tidak diubah."""
+    for email, bio in DEMO_BIOS.items():
+        db.execute("""UPDATE student_profiles SET bio=? WHERE bio=? AND
+                      user_id=(SELECT id FROM users WHERE email=?)""", (bio, OLD_DEFAULT_BIO, email))
+
 def get_db():
     if "db" not in g:
         g.db = sqlite3.connect(current_app.config["DATABASE"])
@@ -125,6 +144,7 @@ def seed(db):
     if version < 2:
         seed_ai_curriculum(db)
         db.execute("PRAGMA user_version = 2")
+    refresh_demo_bios(db)   # migrasi bio untuk database lama
 
 def seed_ai_curriculum(db):
     for semester, courses in AI_COURSES.items():
@@ -182,7 +202,7 @@ def seed_demo(db):
         uid = db.execute("INSERT INTO users(name,email,password_hash,is_admin) VALUES(?,?,?,?)", (n, e, pw, adm)).lastrowid
         ids.append(uid)
         db.execute("INSERT INTO student_profiles VALUES(?,?,?,?,?,?,?)",
-                   (uid, prodi, ang, "(Data contoh) Mahasiswa demo StudySync.", st, goal, look))
+                   (uid, prodi, ang, DEMO_BIOS.get(e, ""), st, goal, look))
         for c in minat: db.execute("INSERT INTO study_interests(user_id,course_id) VALUES(?,?)", (uid, c))
         for d, s, en in jadwal: db.execute("INSERT INTO availability(user_id,day,start_time,end_time) VALUES(?,?,?,?)", (uid, d, s, en))
     first_location = db.execute("SELECT id FROM study_locations ORDER BY id").fetchone()
