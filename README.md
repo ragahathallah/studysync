@@ -42,6 +42,6 @@ join_requests, study_sessions, notifications`. Minat belajar (`study_interests`)
 Hasil diurutkan skor tertinggi; alasan kecocokan dibuat dari data nyata. Bobot ada di `config.py`.
 
 ## Catatan & batasan
-- Direktori berisi lokasi belajar Fasilkom UI. Lokasi demo yang masih dipakai grup atau sesi tampil dengan label "Data contoh". Denah ilustratif hanya menampilkan lokasi yang memiliki koordinat.
+- Direktori berisi lokasi belajar Fasilkom UI. Lokasi demo yang masih dipakai grup atau sesi tampil dengan label "Data contoh" di Cards. Tab Denah mengelompokkan lokasi berdasarkan gedung dan menampilkan informasi lantai. Posisi ilustratif yang diatur admin tampil di panel tersendiri.
 - Tidak ada ketersediaan ruangan real-time maupun booking ruangan.
 - Avatar berupa inisial (tanpa upload foto). Katalog mata kuliah diedit lewat database. Belum ada proteksi CSRF (cukup untuk simulasi lokal).

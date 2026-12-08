@@ -13,6 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }));
   document.querySelectorAll(".pin").forEach(p => p.addEventListener("click", () => {
     document.getElementById("pinfo").textContent = p.dataset.info;
-    document.querySelectorAll(".pin").forEach(x => x.classList.toggle("on", x === p));
+    document.querySelectorAll(".pin").forEach(x => {
+      x.classList.toggle("on", x === p);
+      x.setAttribute("aria-pressed", String(x === p));
+    });
   }));
 });
