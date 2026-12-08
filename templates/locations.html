@@ -6,8 +6,34 @@
 <div class="muted sm">{{l.place_type or '—'}}</div><p class="sm">{{l.description or ''}}</p>
 <div class="meta"><span>🏢 {{l.building or '—'}} · Lantai {{l.floor or '—'}}</span><span>🛠 {{l.facilities or '—'}}</span><span>👥 Kapasitas: {{l.capacity if l.capacity else 'belum ada info'}}</span><span>🕒 {{l.operational_info or 'belum ada info'}}</span></div>
 {% if g.user.is_admin %}<div class="row gap"><a class="btn ghost sm" href="{{ url_for('locations.edit',lid=l.id) }}">Edit</a><form method="post" action="{{ url_for('locations.delete',lid=l.id) }}"><button class="btn danger sm" data-confirm="Hapus lokasi?">Hapus</button></form></div>{% endif %}</div>{% endfor %}</div>
-{% set mapped = locs | rejectattr('map_x', 'none') | rejectattr('map_y', 'none') | list %}
-<div id="v-map" class="hide"><div class="map"><span class="map-note">Denah ilustratif — BUKAN denah resmi Fasilkom UI</span>
-{% for l in mapped %}<button class="pin" style="left:{{l.map_x}}%;top:{{l.map_y}}%" data-info="{{l.name}} — {{l.building or '-'}}, lantai {{l.floor or '-'}}. {{l.place_type or ''}}. {{l.description or ''}}">{{loop.index}}</button>{% endfor %}</div>
-<div class="card" id="pinfo">{{ 'Klik penanda pada denah untuk melihat info lokasi.' if mapped else 'Posisi lokasi pada denah belum tersedia. Lihat detail gedung dan lantai di Cards.' }}</div>
-{% if mapped %}<div class="card">{% for l in mapped %}<div class="sm">{{loop.index}}. {{l.name}}</div>{% endfor %}</div>{% endif %}</div>{% endblock %}
+{% macro marker(l, number, schematic=false) -%}
+{% set level = ('Lantai ' ~ l.floor) if l.floor and l.floor != 'Mezzanine' else (l.floor or 'Lantai belum diketahui') %}
+<button type="button" class="pin{{ ' schematic-pin' if schematic }}" aria-label="{{l.name}}" aria-pressed="false"
+  {% if not schematic %}style="left:{{l.map_x}}%;top:{{l.map_y}}%"{% endif %}
+  data-info="{{l.name}}. {{l.building or 'Gedung belum diketahui'}} · {{level}}. {{l.description or ''}}">{{number}}</button>
+{%- endmacro %}
+{% set mapped = locs | rejectattr('is_sample') | rejectattr('map_x', 'none') | rejectattr('map_y', 'none') | list %}
+<div id="v-map" class="hide">
+  <div class="map map-schematic">
+    <p class="muted sm">Skema gedung dan lantai Fasilkom UI, Kampus Depok. Susunan ini tidak menunjukkan jarak atau posisi ruang.</p>
+    <div class="grid3">
+      {% set pins = namespace(number=0) %}
+      {% for building, places in buildings.items() %}
+      <section class="card">
+        <h3>{{building}}</h3>
+        {% for l in places %}
+        {% set pins.number = pins.number + 1 %}
+        <div class="row gap map-place">{{ marker(l, pins.number, true) }}<div><b>{{l.name}}</b>
+          <div class="muted sm">{% if l.floor == 'Mezzanine' %}Mezzanine (lantai 1 atas){% elif l.floor %}Lantai {{l.floor}}{% else %}Lantai belum diketahui{% endif %}</div>
+        </div></div>
+        {% endfor %}
+      </section>
+      {% else %}<div class="card muted">Belum ada lokasi belajar di denah.</div>{% endfor %}
+    </div>
+  </div>
+  {% if mapped %}<div class="map" aria-label="Penanda yang diatur admin"><span class="map-note">Posisi ilustratif yang diatur admin</span>
+    {% for l in mapped %}{{ marker(l, loop.index) }}{% endfor %}
+  </div>{% endif %}
+  {% if buildings %}<div class="card" id="pinfo" aria-live="polite">Pilih penanda untuk melihat detail lokasi.</div>{% endif %}
+  <a class="btn ghost sm" href="https://tour.cs.ui.ac.id/">Buka tur resmi Fasilkom UI</a>
+</div>{% endblock %}

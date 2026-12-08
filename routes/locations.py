@@ -8,7 +8,13 @@ bp = Blueprint("locations", __name__)
 @bp.route("/locations")
 @login_required
 def index():
-    return render_template("locations.html", locs=get_db().execute("SELECT * FROM study_locations ORDER BY id").fetchall())
+    locs = get_db().execute("SELECT * FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchall()
+    buildings = {}
+    for location in locs:
+        if not location["is_sample"]:
+            building = (location["building"] or "").strip() or "Gedung belum diketahui"
+            buildings.setdefault(building, []).append(location)
+    return render_template("locations.html", locs=locs, buildings=buildings)
 
 def _form():
     f = request.form

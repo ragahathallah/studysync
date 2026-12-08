@@ -92,6 +92,13 @@ STUDY_LOCATIONS = (
      "Area meja di kompleks Gedung Lama Fasilkom UI, Kampus Depok.", "", ""),
 )
 
+STUDENT_LOUNGES = (
+    ("Student Lounge Lantai 1", "Fasilkom UI Gedung Baru", "1", "Student Lounge",
+     "Area belajar dan kolaborasi mahasiswa di lantai 1 Gedung Baru.", "", ""),
+    ("Student Lounge Lantai 5", "Fasilkom UI Gedung Baru", "5", "Student Lounge",
+     "Area belajar dan kolaborasi mahasiswa di lantai 5 Gedung Baru.", "", ""),
+)
+
 # Bio akun demo (unik per akun). Kunci = email.
 OLD_DEFAULT_BIO = "(Data contoh) Mahasiswa demo StudySync."
 DEMO_BIOS = {
@@ -147,14 +154,16 @@ def seed(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
         migrate_study_locations(db)
+    if version < 4:
+        revise_study_locations(db)
     if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_demo(db)
     if version < 2:
         seed_ai_curriculum(db)
     if version < 3:
         seed_ik_curriculum(db)
-    if version < 3:
-        db.execute("PRAGMA user_version = 3")
+    if version < 4:
+        db.execute("PRAGMA user_version = 4")
     refresh_demo_bios(db)   # migrasi bio untuk database lama
 
 def seed_ai_curriculum(db):
@@ -192,8 +201,8 @@ def seed_ik_curriculum(db):
             db.execute("""INSERT OR REPLACE INTO ik_curriculum(course_id,semester,sks,in_existing_catalog,position)
                           VALUES(?,?,?,?,?)""", (course_id, semester, sks, int(existing is not None), position))
 
-def migrate_study_locations(db):
-    for location in STUDY_LOCATIONS:
+def insert_study_locations(db, locations):
+    for location in locations:
         db.execute("""INSERT INTO study_locations(name, building, floor, place_type, description,
                       facilities, operational_info, map_x, map_y)
                       SELECT ?, ?, ?, ?, ?, ?, ?, NULL, NULL
@@ -201,11 +210,29 @@ def migrate_study_locations(db):
                         SELECT 1 FROM study_locations WHERE is_sample = 0
                           AND TRIM(name) = ? COLLATE NOCASE AND TRIM(building) = ? COLLATE NOCASE
                           AND TRIM(floor) = ? COLLATE NOCASE)""", location + location[:3])
+
+def migrate_study_locations(db):
+    insert_study_locations(db, STUDY_LOCATIONS)
     # Keep demo locations that groups or sessions still reference.
     db.execute("""DELETE FROM study_locations WHERE is_sample = 1
                   AND name IN ('[CONTOH] Lokasi Belajar 1', '[CONTOH] Lokasi Belajar 2', '[CONTOH] Lokasi Belajar 3')
                   AND building = '(belum diisi)' AND floor = '-'
                   AND description = 'DATA CONTOH. Ganti dengan lokasi sebenarnya lewat tombol Edit (admin).'
+                  AND NOT EXISTS (SELECT 1 FROM study_groups WHERE location_id = study_locations.id)
+                  AND NOT EXISTS (SELECT 1 FROM study_sessions WHERE location_id = study_locations.id)""")
+
+def revise_study_locations(db):
+    db.execute("ALTER TABLE study_locations ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0")
+    db.execute("""UPDATE study_locations SET building = 'Fasilkom UI Gedung Lama',
+                      description = REPLACE(description, 'Fasilkom UI, Kampus Depok.', 'Fasilkom UI, Gedung B, Kampus Depok.')
+                  WHERE name IN ('Perpustakaan Fasilkom UI', 'Perpustakaan Fasilkom UI (Mezzanine)')
+                      AND building = 'Gedung B' AND is_sample = 0""")
+    insert_study_locations(db, STUDENT_LOUNGES)
+    db.execute("""UPDATE study_locations SET is_archived = 1
+                  WHERE (is_sample = 1 AND name IN (
+                      '[CONTOH] Lokasi Belajar 1', '[CONTOH] Lokasi Belajar 2', '[CONTOH] Lokasi Belajar 3'))
+                     OR (name = 'Meja Wibu' AND building IN ('Gedung Lama', 'Fasilkom UI Gedung Lama'))""")
+    db.execute("""DELETE FROM study_locations WHERE is_archived = 1
                   AND NOT EXISTS (SELECT 1 FROM study_groups WHERE location_id = study_locations.id)
                   AND NOT EXISTS (SELECT 1 FROM study_sessions WHERE location_id = study_locations.id)""")
 
@@ -233,7 +260,7 @@ def seed_demo(db):
                    (uid, prodi, ang, DEMO_BIOS.get(e, ""), st, goal, look))
         for c in minat: db.execute("INSERT INTO study_interests(user_id,course_id) VALUES(?,?)", (uid, c))
         for d, s, en in jadwal: db.execute("INSERT INTO availability(user_id,day,start_time,end_time) VALUES(?,?,?,?)", (uid, d, s, en))
-    first_location = db.execute("SELECT id FROM study_locations ORDER BY id").fetchone()
+    first_location = db.execute("SELECT id FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchone()
     loc = first_location[0] if first_location else None
     def grp(name, course, goal, mx, owner, members, sched):
         gid = db.execute("""INSERT INTO study_groups(name,course_id,description,goal,max_members,owner_id,schedule_text,location_id)
