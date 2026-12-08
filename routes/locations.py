@@ -8,7 +8,7 @@ bp = Blueprint("locations", __name__)
 @bp.route("/locations")
 @login_required
 def index():
-    locs = get_db().execute("SELECT * FROM study_locations ORDER BY id").fetchall()
+    locs = get_db().execute("SELECT * FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchall()
     buildings = {}
     for location in locs:
         if not location["is_sample"]:

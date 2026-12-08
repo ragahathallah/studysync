@@ -26,7 +26,7 @@ def index():
 def new():
     db = get_db()
     courses = course_options(db)
-    locs = db.execute("SELECT id,name FROM study_locations ORDER BY id").fetchall()
+    locs = db.execute("SELECT id,name FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchall()
     if request.method == "POST":
         f = request.form
         name, cid, mx = f.get("name", "").strip(), f.get("course_id", type=int), f.get("max_members", type=int)
@@ -36,7 +36,7 @@ def new():
         if not db.execute("SELECT 1 FROM courses WHERE id=?", (cid,)).fetchone(): errs.append("Pilih mata kuliah.")
         if mx is None or not 2 <= mx <= 20: errs.append("Maksimal anggota harus 2–20.")
         if f.get("goal") not in STUDY_GOALS: errs.append("Pilih target belajar.")
-        if loc and not db.execute("SELECT 1 FROM study_locations WHERE id=?", (loc,)).fetchone(): errs.append("Lokasi tidak valid.")
+        if loc and not db.execute("SELECT 1 FROM study_locations WHERE id=? AND is_archived=0", (loc,)).fetchone(): errs.append("Lokasi tidak valid.")
         if errs:
             for e in errs: flash(e, "danger")
             return render_template("group_form.html", courses=courses, locs=locs, f=f)
@@ -60,7 +60,7 @@ def detail(gid):
     my_req = db.execute("SELECT status FROM join_requests WHERE group_id=? AND user_id=?", (gid, uid)).fetchone()
     reqs = db.execute("""SELECT r.id,u.id uid,u.name,p.program,p.angkatan FROM join_requests r JOIN users u ON u.id=r.user_id
         JOIN student_profiles p ON p.user_id=u.id WHERE r.group_id=? AND r.status='pending'""", (gid,)).fetchall() if grp["owner_id"] == uid else []
-    locs = db.execute("SELECT id,name FROM study_locations ORDER BY id").fetchall()
+    locs = db.execute("SELECT id,name FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchall()
     return render_template("group_detail.html", grp=grp, members=members, is_member=is_member, is_owner=grp["owner_id"] == uid,
         my_req=my_req["status"] if my_req else None, reqs=reqs, locs=locs, today=date.today().isoformat(),
         sessions=upcoming_sessions(db, gid=gid) if is_member else [])
@@ -132,7 +132,7 @@ def add_session(gid):
     err = None
     if not (valid_time(st) and valid_time(en)) or to_min(en) <= to_min(st): err = "Jam selesai harus setelah jam mulai."
     elif d < date.today().isoformat() or len(d) != 10: err = "Tanggal tidak boleh di masa lalu."
-    elif not db.execute("SELECT 1 FROM study_locations WHERE id=?", (loc,)).fetchone(): err = "Pilih lokasi pertemuan."
+    elif not db.execute("SELECT 1 FROM study_locations WHERE id=? AND is_archived=0", (loc,)).fetchone(): err = "Pilih lokasi pertemuan."
     if err: flash(err, "danger")
     else:
         db.execute("INSERT INTO study_sessions(group_id,date,start_time,end_time,location_id,description,created_by) VALUES(?,?,?,?,?,?,?)",
