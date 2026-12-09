@@ -112,11 +112,43 @@ DEMO_BIOS = {
  "gita@demo.local": "Lagi fokus beresin tugas Basis Data sendiri dulu, jadi belum cari partner. Nanti kalau udah longgar aku kabarin lewat sini ya.",
 }
 
+# Deskripsi dan lokasi grup demo. Kunci = nama grup.
+OLD_DEFAULT_GROUP_DESC = "(Data contoh) Grup belajar demo."
+DEMO_GROUP_DESCRIPTIONS = {
+ "Kalkulus 1 Squad": "Bahas latihan soal limit, turunan, sampai integral bareng buat persiapan kuis dan ujian. Santai aja, yang penting sama-sama paham alur ngerjainnya.",
+ "DDP 1 Latihan Soal": "Tempat diskusi logika Python, bedah soal lab, sama ngulik bareng biar makin kebayang alur kodenya dari nol. Bebas tanya kalau masih bingung dasar-dasarnya.",
+ "SDA Grind": "Ngulik bareng konsep struktur data dan algoritma dari dasar sampai latihan soal coding. Cocok buat yang mau diskusi efisiensi solusi dan tukar pikiran.",
+}
+DEMO_GROUP_LOCATIONS = {
+ "Kalkulus 1 Squad": "Perpustakaan Fasilkom UI",
+ "DDP 1 Latihan Soal": "Student Lounge Lantai 1",
+ "SDA Grind": "Student Lounge Lantai 5",
+}
+
 def refresh_demo_bios(db):
     """Ganti bio default lama pada akun demo. Bio yang sudah diedit user tidak diubah."""
     for email, bio in DEMO_BIOS.items():
         db.execute("""UPDATE student_profiles SET bio=? WHERE bio=? AND
                       user_id=(SELECT id FROM users WHERE email=?)""", (bio, OLD_DEFAULT_BIO, email))
+
+def _demo_group_location_map(db):
+    rows = db.execute("SELECT id, name FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchall()
+    by_name = {r[1]: r[0] for r in rows}
+    fallback = rows[0][0] if rows else None
+    return {grp: by_name.get(loc, fallback) for grp, loc in DEMO_GROUP_LOCATIONS.items()}
+
+def refresh_demo_groups(db):
+    """Perbarui deskripsi & lokasi default pada grup demo tanpa menimpa editan user."""
+    loc_map = _demo_group_location_map(db)
+    default_loc = loc_map.get("Kalkulus 1 Squad")
+    for name, desc in DEMO_GROUP_DESCRIPTIONS.items():
+        db.execute("UPDATE study_groups SET description=? WHERE name=? AND description=?",
+                   (desc, name, OLD_DEFAULT_GROUP_DESC))
+        target_loc = loc_map.get(name)
+        if target_loc is not None and target_loc != default_loc:
+            db.execute("""UPDATE study_groups SET location_id=?
+                          WHERE name=? AND (location_id IS NULL OR location_id=?)""",
+                       (target_loc, name, default_loc))
 
 def get_db():
     if "db" not in g:
@@ -165,6 +197,7 @@ def seed(db):
     if version < 4:
         db.execute("PRAGMA user_version = 4")
     refresh_demo_bios(db)   # migrasi bio untuk database lama
+    refresh_demo_groups(db) # migrasi deskripsi & lokasi grup untuk database lama
 
 def seed_ai_curriculum(db):
     for semester, courses in AI_COURSES.items():
@@ -260,17 +293,19 @@ def seed_demo(db):
                    (uid, prodi, ang, DEMO_BIOS.get(e, ""), st, goal, look))
         for c in minat: db.execute("INSERT INTO study_interests(user_id,course_id) VALUES(?,?)", (uid, c))
         for d, s, en in jadwal: db.execute("INSERT INTO availability(user_id,day,start_time,end_time) VALUES(?,?,?,?)", (uid, d, s, en))
-    first_location = db.execute("SELECT id FROM study_locations WHERE is_archived = 0 ORDER BY id").fetchone()
-    loc = first_location[0] if first_location else None
+    loc_map = _demo_group_location_map(db)
     def grp(name, course, goal, mx, owner, members, sched):
+        desc = DEMO_GROUP_DESCRIPTIONS.get(name, OLD_DEFAULT_GROUP_DESC)
+        loc = loc_map.get(name)
         gid = db.execute("""INSERT INTO study_groups(name,course_id,description,goal,max_members,owner_id,schedule_text,location_id)
-                            VALUES(?,?,?,?,?,?,?,?)""", (name, course, "(Data contoh) Grup belajar demo.", goal, mx, owner, sched, loc)).lastrowid
+                            VALUES(?,?,?,?,?,?,?,?)""", (name, course, desc, goal, mx, owner, sched, loc)).lastrowid
         for m in members: db.execute("INSERT INTO group_members(group_id,user_id) VALUES(?,?)", (gid, m))
         return gid
     g1 = grp("Kalkulus 1 Squad", K, "Persiapan ujian", 5, ids[1], [ids[1], ids[2]], "Rabu 14:00-16:00")
     grp("DDP 1 Latihan Soal", D1, "Mengerjakan tugas", 4, ids[4], [ids[4]], "Jumat 09:00-11:00")
     grp("SDA Grind", SDA, "Memahami konsep", 2, ids[6], [ids[6], ids[7]], "Kamis 14:00-16:00")
     nxt = (date.today() + timedelta(days=3)).isoformat()
-    if loc is not None:
+    g1_loc = loc_map.get("Kalkulus 1 Squad")
+    if g1_loc is not None:
         db.execute("INSERT INTO study_sessions(group_id,date,start_time,end_time,location_id,description,created_by) VALUES(?,?,?,?,?,?,?)",
-                   (g1, nxt, "14:00", "16:00", loc, "(Data contoh) Latihan soal limit & turunan.", ids[1]))
+                   (g1, nxt, "14:00", "16:00", g1_loc, "(Data contoh) Latihan soal limit & turunan.", ids[1]))
