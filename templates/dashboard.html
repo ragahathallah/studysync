@@ -1,6 +1,6 @@
 {% extends "app.html" %}{% from "_macros.html" import student_card, group_card, session_item with context %}{% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="head"><div><h1>Halo, {{ g.user.name.split()[0] }}! 👋</h1><p class="muted">Siap belajar bareng hari ini?</p></div>
+<div class="head"><div><h1>Halo, {{ g.user.name.split()[0] }}! 👋</h1><p class="muted">Siap belajar bareng hari ini?</p></div></div>
 <div class="quick">{% for ep,i,t in [('courses.index','📚','Pilih Mata Kuliah'),('schedule.index','🗓️','Atur Jadwal'),('partners.index','🤝','Cari Partner'),('groups.new','➕','Buat Grup'),('locations.index','📍','Lihat Lokasi')] %}<a class="card qa" href="{{ url_for(ep) }}"><span>{{i}}</span>{{t}}</a>{% endfor %}</div>
 <div class="cols"><div>
  <div class="row between"><h3>Mata Kuliah yang Ingin Dipelajari</h3><span class="pill {{ 'open' if profile.looking else 'full' }}">{{ 'Looking for Partner' if profile.looking else 'Not Looking' }}</span></div>
